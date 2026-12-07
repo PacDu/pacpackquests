@@ -125,6 +125,22 @@ public class ServerNetworkHandler {
                 QuestManager.LOADED_QUESTS.remove(payload.questId());
                 QuestState.getServerState(server).deleteQuest(payload.questId());
                 Services.NETWORK.sendToAll(server, new DeleteQuestPayload(payload.questId()));
+
+                // Remove it from the parents of quests that has it as a parent
+                List<QuestDefinition> questsToUpdate = new ArrayList<>();
+                for (QuestDefinition q : QuestManager.LOADED_QUESTS.values()) {
+                    if (q.parents() != null && q.parents().remove(payload.questId())) {
+                        questsToUpdate.add(q);
+                    }
+                }
+
+                // Save updated quests
+                for (QuestDefinition q : questsToUpdate) {
+                    if (QuestManager.saveQuest(q, server.registryAccess())) {
+                        QuestSyncPayload syncPacket = new QuestSyncPayload(q, server.registryAccess());
+                        Services.NETWORK.sendToAll(server, syncPacket);
+                    }
+                }
             }
         } catch (Exception e) {
             Constants.LOG.error("Failed to delete quest file!", e);
