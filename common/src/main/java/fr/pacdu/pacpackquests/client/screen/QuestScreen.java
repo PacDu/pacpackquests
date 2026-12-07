@@ -471,11 +471,17 @@ public class QuestScreen extends AbstractQuestGridScreen {
 
 		List<Component> tooltip = new ArrayList<>();
 
-		// 1. Title
+		// Title
 		tooltip.add((I18n.exists(quest.title()) ? Component.translatable(quest.title()) : Component.literal(quest.title())).withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
 
-		// 2. Status and Progress
+		// Status and Progress
 		MutableComponent statusLabel = Component.translatable("gui.pacpackquests.status").append(": ").withStyle(ChatFormatting.GRAY);
+
+		// Task target (e.g., Craft: Shield)
+		tooltip.add(Component.translatable("gui.pacpackquests." + quest.taskType().toString().toLowerCase())
+				.append(": ")
+				.append(Component.literal(TranslationUtils.getTranslatedName(quest.target(), TaskType.getRegistryType(quest.taskType()))))
+				.withStyle(ChatFormatting.GRAY));
 
 		if (claimed) {
 			tooltip.add(statusLabel.append(Component.translatable("gui.pacpackquests.claimed").withStyle(ChatFormatting.GREEN)));
@@ -484,19 +490,13 @@ public class QuestScreen extends AbstractQuestGridScreen {
 		} else if (quest.isLocked()) {
 			tooltip.add(statusLabel.append(Component.translatable("gui.pacpackquests.locked").withStyle(ChatFormatting.RED)));
 		} else {
-			// Task target (e.g., Craft: Shield)
-			tooltip.add(Component.translatable("gui.pacpackquests." + quest.taskType().toString().toLowerCase())
-					.append(": ")
-					.append(Component.literal(TranslationUtils.getTranslatedName(quest.target(), TaskType.getRegistryType(quest.taskType()))))
-					.withStyle(ChatFormatting.GRAY));
-
 			// Progress (e.g., Progress: 0 / 1)
 			tooltip.add(Component.translatable("gui.pacpackquests.progress")
 					.append(": " + progress + " / " + requiredAmount)
 					.withStyle(ChatFormatting.GRAY));
 		}
 
-		// 3. Reward
+		// Reward
 		MutableComponent rewardLabel = Component.translatable("gui.pacpackquests.reward").append(": ").withStyle(ChatFormatting.GRAY);
 		tooltip.add(rewardLabel.append(TranslationUtils.getRewardText(quest.definition().primaryReward(), claimed)));
 
