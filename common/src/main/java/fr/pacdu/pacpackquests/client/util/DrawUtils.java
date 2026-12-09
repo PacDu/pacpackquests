@@ -50,4 +50,44 @@ public class DrawUtils {
             }
         }
     }
+
+    public static void drawBackGroundTexture(GuiGraphics context, int x, int y, int width, int height) {
+        if (width <= 0 || height <= 0) return;
+
+        int xEnd = x + width;
+        int yEnd = y + height;
+        int alpha = 0xC8; // Semi-transparent dark stone (~78% opacity)
+
+        // Draw row by row, merging adjacent pixels with identical shade to reduce draw calls
+        for (int py = y; py < yEnd; py++) {
+            int runStartX = x;
+            int currentColor = getStoneShade(x, py, alpha);
+
+            for (int px = x + 1; px <= xEnd; px++) {
+                int shadeColor = px < xEnd ? getStoneShade(px, py, alpha) : 0;
+
+                if (px == xEnd || shadeColor != currentColor) {
+                    context.fill(runStartX, py, px, py + 1, currentColor);
+                    runStartX = px;
+                    currentColor = shadeColor;
+                }
+            }
+        }
+    }
+
+    /**
+     * Computes a deterministic dark stone ARGB color from world/screen coordinates (x, y).
+     */
+    private static int getStoneShade(int x, int y, int alpha) {
+        // Deterministic hash (avoids per-frame flicker and keeps texture fixed to coordinates)
+        int h = x * 374761393 + y * 668265263;
+        h = (h ^ (h >> 13)) * 1274126177;
+        h ^= (h >> 16);
+
+        // Map into a narrow dark-gray range [36..58] for a subtle stone grain
+        int gray = 36 + (h & 0x1F) - ((h >> 5) & 0x07);
+        gray = Math.clamp(gray, 28, 66);
+
+        return (alpha << 24) | (gray << 16) | (gray << 8) | gray;
+    }
 }

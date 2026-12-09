@@ -7,6 +7,7 @@ import fr.pacdu.pacpackquests.network.*;
 import fr.pacdu.pacpackquests.client.util.TranslationUtils;
 import fr.pacdu.pacpackquests.platform.Services;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.ConfirmScreen;
@@ -31,7 +32,6 @@ import java.util.regex.Pattern;
 
 import static fr.pacdu.pacpackquests.Constants.DEFAULT_CATEGORY_NAME;
 import static fr.pacdu.pacpackquests.client.ClientQuestData.*;
-import fr.pacdu.pacpackquests.client.ClientQuestData;
 import static fr.pacdu.pacpackquests.config.ModConfig.maxGridColumns;
 import static fr.pacdu.pacpackquests.config.ModConfig.maxGridRows;
 
@@ -41,7 +41,7 @@ public class QuestScreen extends AbstractQuestGridScreen {
 
 	private static String selectedCategory = DEFAULT_CATEGORY_NAME;
 
-	private Button claimAllButton, editModeButton;
+	private Button closeButton, claimAllButton, editModeButton;
 	private EditBox inlineCategoryField;
 
 	// --- Edit Mode System ---
@@ -79,33 +79,34 @@ public class QuestScreen extends AbstractQuestGridScreen {
 	protected void init() {
 		super.init();
 
-		int buttonWidth = 100;
+		int buttonWidth = 20;
 		int buttonHeight = 20;
+		int buttonSpacing = 5;
 
-		// "Done" Button (Shifted left)
-		this.addRenderableWidget(
-				Button.builder(Component.translatable("gui.done"), button -> this.onClose())
-						.bounds((this.width / 2) - buttonWidth - 5, this.height - 35, buttonWidth, buttonHeight)
-						.build()
-		);
-
-		// "Claim All" Button (Shifted right)
-		this.claimAllButton = Button.builder(Component.translatable("gui.pacpackquests.claim_all"), button -> claimAllQuests())
-				.bounds((this.width / 2) + 5, this.height - 35, buttonWidth, buttonHeight)
+		// Close Button
+		this.closeButton = Button.builder(Component.literal("✕").withStyle(ChatFormatting.RED), button -> this.onClose())
+				.bounds(this.width - buttonWidth - buttonSpacing, buttonSpacing, buttonWidth, buttonHeight)
+				.tooltip(Tooltip.create(Component.translatable("gui.pacpackquests.close")))
 				.build();
+		this.addRenderableWidget(this.closeButton);
 
-		// Set initial state
+		// Claim All Button
+		this.claimAllButton = Button.builder(Component.literal("✉").withStyle(hasClaimableQuests() ? ChatFormatting.YELLOW : ChatFormatting.DARK_GRAY), button -> claimAllQuests())
+				.bounds(this.width - buttonWidth - buttonSpacing, this.closeButton.getY() + buttonHeight + buttonSpacing, buttonWidth, buttonHeight)
+				.tooltip(Tooltip.create(Component.translatable("gui.pacpackquests.claim_all")))
+				.build();
 		this.claimAllButton.active = hasClaimableQuests();
 		this.addRenderableWidget(this.claimAllButton);
 
 		// "Edit Mode" Toggle Button (Only visible if player is OP)
 		if (Minecraft.getInstance().player != null && Minecraft.getInstance().player.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER)) {
-			this.editModeButton =Button.builder(Component.literal(I18n.get("gui.pacpackquests.edit") + ": " + (isEditMode ? "ON" : "OFF")).withStyle(isEditMode ? ChatFormatting.GREEN : ChatFormatting.RED), button -> {
+			this.editModeButton = Button.builder(Component.literal("✎").withStyle(isEditMode ? ChatFormatting.WHITE : ChatFormatting.GRAY), button -> {
 						this.isEditMode = !this.isEditMode;
 						this.rebuildWidgets(); // Refresh screen to update button text and visuals
 						this.clampPanning();
 					})
-					.bounds(startX + windowWidth - buttonWidth, startY - 25, buttonWidth, buttonHeight)
+					.bounds(this.width - buttonWidth - buttonSpacing, this.claimAllButton.getY() + buttonHeight + buttonSpacing, buttonWidth, buttonHeight)
+					.tooltip(Tooltip.create(Component.literal(I18n.get("gui.pacpackquests.edit") + ": " + (isEditMode ? "ON" : "OFF"))))
 					.build();
 			this.addRenderableWidget(this.editModeButton);
 		}
@@ -194,23 +195,22 @@ public class QuestScreen extends AbstractQuestGridScreen {
 
 	@Override
 	public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {
-		super.render(context, mouseX, mouseY, delta);
-		super.drawBackgroundFrame(context, this.title);
+		super.drawBackgroundFrame(context, null);
 
 		// --- DRAW CATEGORIES ---
 		int categMarginY = categMarginTop + categMarginBottom;
 		int categStartY = startY + categMarginTop;
 		int categEndY = startY + windowHeight - categMarginBottom;
 
-		int tabX = startX - tabWidth;
+		int tabX = startX - tabWidth - tabMarginRight;
 		int currentTabY = categStartY;
 
 		int totalTabs = CLIENT_CATEGORIES.size() + (isEditMode ? 1 : 0);
 		double totalContentHeight = totalTabs * (tabHeight + 5) - 5;
 		double maxScroll = Math.max(0, totalContentHeight - (windowHeight - categMarginY));
 		
-		int scrollX = isEditMode ? tabX - 35 : tabX - 10;
-		categoryScrollbar.setBounds(scrollX, categStartY, 6, windowHeight - categMarginY);
+		int scrollBarX = tabX - tabMarginLeft;
+		categoryScrollbar.setBounds(scrollBarX, categStartY, 6, windowHeight - categMarginY);
 		categoryScrollbar.setMaxScroll(maxScroll, this.height - categMarginY);
 
 		double scrollAmount = categoryScrollbar.getScrollAmount();
@@ -263,17 +263,21 @@ public class QuestScreen extends AbstractQuestGridScreen {
 				}
 
 				if (isEditMode) {
-					int delBtnX = tabX - 14;
+					int delBtnX = tabX + tabWidth - 16;
 					int delBtnY = currentTabY + 4;
-					boolean isHoverDelBtn = isHovering(delBtnX, delBtnY, 10, 10, mouseX, mouseY + scrollAmount);
-					context.fill(delBtnX, delBtnY, delBtnX + 10, delBtnY + 10, isHoverDelBtn ? 0xFFCC1111 : 0xFF991111);
-					context.drawCenteredString(this.font, Component.literal("x").withStyle(ChatFormatting.BOLD), delBtnX + 5, delBtnY + 1, isHoverDelBtn ? 0xFFFFFFFF : 0xFFAAAAAA);
+					boolean isHoverDelBtn = isHovering(delBtnX, delBtnY, 12, 12, mouseX, mouseY + scrollAmount);
+					context.fill(delBtnX, delBtnY, delBtnX + 12, delBtnY + 12, isHoverDelBtn ? 0xFFCCCCCC : 0xFFAAAAAA);
+					context.fill(delBtnX + 1, delBtnY + 1, delBtnX + 12, delBtnY + 12, isHoverDelBtn ? 0xFFAAAAAA : 0xFF888888);
+					context.fill(delBtnX + 1, delBtnY + 1, delBtnX + 11, delBtnY + 11, isHoverDelBtn ? 0xFFCC1111 : 0xFFAA1111);
+					context.drawCenteredString(this.font, Component.literal("\uD83D\uDDD1").withStyle(ChatFormatting.BOLD), delBtnX + 6, delBtnY + 2, isHoverDelBtn ? 0xFFFFFFFF : 0xFFBBBBBB);
 
-					int editBtnX = delBtnX - 14;
+					int editBtnX = delBtnX - 16;
 					int editBtnY = currentTabY + 4;
-					boolean isHoverEditBtn = isHovering(editBtnX, editBtnY, 10, 10, mouseX, mouseY + scrollAmount);
-					context.fill(editBtnX, editBtnY, editBtnX + 10, editBtnY + 10, isHoverEditBtn ? 0xFF666666 : 0xFF333333);
-					context.drawCenteredString(this.font, Component.literal("\u270E").withStyle(ChatFormatting.BOLD), editBtnX + 5, editBtnY + 1, isHoverEditBtn ? 0xFFFFFFFF : 0xFFAAAAAA);
+					boolean isHoverEditBtn = isHovering(editBtnX, editBtnY, 12, 12, mouseX, mouseY + scrollAmount);
+					context.fill(editBtnX, editBtnY, editBtnX + 12, editBtnY + 12, isHoverEditBtn ? 0xFFCCCCCC : 0xFFAAAAAA);
+					context.fill(editBtnX + 1, editBtnY + 1, editBtnX + 12, editBtnY + 12, isHoverEditBtn ? 0xFFAAAAAA : 0xFF888888);
+					context.fill(editBtnX + 1, editBtnY + 1, editBtnX + 11, editBtnY + 11, isHoverEditBtn ? 0xFF777777 : 0xFF555555);
+					context.drawCenteredString(this.font, Component.literal("✎").withStyle(ChatFormatting.BOLD), editBtnX + 6, editBtnY + 2, isHoverEditBtn ? 0xFFFFFFFF : 0xFFBBBBBB);
 				}
 			}
 			currentTabY += tabHeight + 5;
@@ -411,6 +415,8 @@ public class QuestScreen extends AbstractQuestGridScreen {
 
 		context.pose().popMatrix();
 
+		super.render(context, mouseX, mouseY, delta);
+
 		// --- DRAW TOOLTIP ---
 		if (hoveredNode != null && !isEditMode) { // Tooltips can get in the way during editing
 			drawQuestTooltip(context, hoveredNode, mouseX, mouseY);
@@ -540,9 +546,9 @@ public class QuestScreen extends AbstractQuestGridScreen {
 
 					// 1. Intercept the click on the delete button (red cross) or edit button (pen symbol)
 					if (isEditMode) {
-						int delBtnX = tabX - 14;
+						int delBtnX = tabX + tabWidth - 16;
 						int delBtnY = currentTabY + 4;
-						if (isHovering(delBtnX, delBtnY, 10, 10, mouseX, adjustedMouseY)) {
+						if (isHovering(delBtnX, delBtnY, 12, 12, mouseX, adjustedMouseY)) {
 							this.minecraft.setScreen(new ConfirmScreen(
 									confirmed -> {
 										if (confirmed) {
@@ -556,9 +562,9 @@ public class QuestScreen extends AbstractQuestGridScreen {
 							return true;
 						}
 
-						int editBtnX = delBtnX - 14;
+						int editBtnX = delBtnX - 16;
 						int editBtnY = currentTabY + 4;
-						if (isHovering(editBtnX, editBtnY, 10, 10, mouseX, adjustedMouseY)) {
+						if (isHovering(editBtnX, editBtnY, 12, 12, mouseX, adjustedMouseY)) {
 							categoryEditTarget = category;
 							this.inlineCategoryField.setX(tabX);
 							this.inlineCategoryField.setWidth(tabWidth);
@@ -917,6 +923,7 @@ public class QuestScreen extends AbstractQuestGridScreen {
 			}
 		}
 		this.claimAllButton.active = false;
+		this.claimAllButton.setMessage(Component.literal("✉").withStyle(ChatFormatting.DARK_GRAY));
 	}
 
 	private boolean hasClaimableQuests() {

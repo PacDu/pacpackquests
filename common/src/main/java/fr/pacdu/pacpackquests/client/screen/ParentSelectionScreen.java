@@ -88,13 +88,13 @@ public class ParentSelectionScreen extends AbstractQuestGridScreen {
         int buttonWidth = 100;
         int buttonHeight = 20;
 
-        // "Done" Button positioned exactly where "Claim All" button is in QuestScreen for symmetry
+        // "Done" Button
         this.addRenderableWidget(
             Button.builder(Component.translatable("gui.done"), button -> {
                 this.parentScreen.updateParents(this.selectedParents);
                 this.minecraft.setScreen(this.parentScreen);
             })
-            .bounds((this.width / 2) - buttonWidth / 2, this.height - 35, buttonWidth, buttonHeight)
+            .bounds((this.tabWidth / 2) - buttonWidth / 2, this.height - 40, buttonWidth, buttonHeight)
             .build()
         );
 
@@ -156,13 +156,11 @@ public class ParentSelectionScreen extends AbstractQuestGridScreen {
 
     @Override
     public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {
-        super.render(context, mouseX, mouseY, delta);
-
         // Share the background framing logic with QuestScreen
         drawBackgroundFrame(context, Component.translatable("gui.pacpackquests.select_parents"));
         
         // Category tab logic
-        int tabX = startX - tabWidth;
+        int tabX = startX - tabWidth - tabMarginRight;
         int tabY = startY + 20;
         context.fill(tabX, tabY, tabX + tabWidth, tabY + tabHeight, 0xFF666666);
 
@@ -220,6 +218,8 @@ public class ParentSelectionScreen extends AbstractQuestGridScreen {
 
         context.pose().popMatrix();
         context.disableScissor();
+
+        super.render(context, mouseX, mouseY, delta);
 
         // Tooltip for hovering
         if (hoveredNode != null) {

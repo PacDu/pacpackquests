@@ -27,9 +27,13 @@ public abstract class AbstractQuestGridScreen extends Screen {
 
     protected int tabWidth = 90;
     protected final int tabHeight = 20;
+    protected final int tabMarginLeft = 8;
+    protected final int tabMarginRight = 4;
     protected final int categMarginTop = 20;
     protected final int categMarginBottom = 10;
     protected final int categoryNameMaxChars = 32;
+
+    protected final int rightTabWidth = 30;
 
     protected String draggedQuestId = null;
 
@@ -55,15 +59,16 @@ public abstract class AbstractQuestGridScreen extends Screen {
     protected void init() {
         super.init();
 
+        int tabMargin = tabMarginLeft + tabMarginRight;
         int maxTabWidth = this.font.width("M".repeat(categoryNameMaxChars)) + 12;
-        int winWidthPx = (this.minecraft != null && this.minecraft.getWindow() != null) ? this.minecraft.getWindow().getWidth() : 1920;
-        float factor = Math.clamp((winWidthPx - 854f) / (1920f - 854f), 0.0f, 1.0f);
-        this.tabWidth = Math.round(90 + factor * (maxTabWidth - 90));
+        int windowsWidth = this.minecraft.getWindow().getWidth();
+        float factor = Math.clamp((windowsWidth - 854f) / (2560f - 854f), 0.0f, 1.0f);
+        this.tabWidth = Math.round(90 + tabMargin + factor * (maxTabWidth - 90 - tabMargin));
 
-        startX = this.tabWidth + 40;
-        windowWidth = Math.max(100, this.width - startX - 30);
-        windowHeight = this.height - 80;
-        startY = (this.height - windowHeight) / 2 - 10;
+        startX = this.tabWidth + tabMargin;
+        windowWidth = Math.max(100, this.width - startX - rightTabWidth - 2);
+        windowHeight = this.height;
+        startY = 0;
     }
 
     // --- INPUT HANDLING FOR PAN & ZOOM ---
@@ -273,11 +278,32 @@ public abstract class AbstractQuestGridScreen extends Screen {
     // --- RENDER HELPERS ---
 
     protected void drawBackgroundFrame(GuiGraphics context, Component titleText) {
-        // Dark translucent background
+        // Left Tab
+        context.fill(0, 0, tabWidth + tabMarginLeft + 2, height, 0xFF111111);
+
+        // Canva
         context.fill(startX, startY, startX + windowWidth, startY + windowHeight, 0xAA000000);
+
+        // CANVA BORDERS
+        // left
+        context.fill(startX - tabMarginRight + 2, 0, startX - 1, windowHeight, 0xFF555555);
+        context.fill(startX - 1, 0, startX, windowHeight, 0xFF888888);
+        // right
+        context.fill(startX + windowWidth, 0, startX + windowWidth + 1, windowHeight, 0xFF888888);
+        context.fill(startX + windowWidth + 1, 0, startX + windowWidth + 2, windowHeight, 0xFF555555);
+        // top
+        context.fill(startX - tabMarginRight + 2, 0, startX + windowWidth + 2, 1, 0xFF555555);
+        context.fill(startX - tabMarginRight + 3, 1, startX + windowWidth, 2, 0xFF888888);
+        // bottom
+        context.fill(startX - tabMarginRight + 3, windowHeight - 2, startX + windowWidth, windowHeight - 1, 0xFF888888);
+        context.fill(startX - tabMarginRight + 2, windowHeight - 1, startX + windowWidth + 2, windowHeight, 0xFF555555);
+
+        // Right Tab
+        context.fill(startX + windowWidth + 2, 0, width, height, 0xFF222222);
+
         // Title at the top
         if (titleText != null) {
-            context.drawCenteredString(this.font, titleText, this.width / 2, startY - 18, -1);
+            context.drawCenteredString(this.font, titleText, this.width / 2, 5, -1);
         }
     }
 
