@@ -24,6 +24,7 @@ public abstract class AbstractQuestGridScreen extends Screen {
     protected final int gridSpacing = 48;
     protected final int canvasOffsetX = 20;
     protected final int canvasOffsetY = 20;
+    protected final int windowBorderSize = 2;
 
     protected int tabWidth = 90;
     protected final int tabHeight = 20;
@@ -67,8 +68,8 @@ public abstract class AbstractQuestGridScreen extends Screen {
 
         startX = this.tabWidth + tabMargin;
         windowWidth = Math.max(100, this.width - startX - rightTabWidth - 2);
-        windowHeight = this.height;
-        startY = 0;
+        windowHeight = this.height - windowBorderSize * 2;
+        startY = windowBorderSize;
     }
 
     // --- INPUT HANDLING FOR PAN & ZOOM ---
@@ -286,20 +287,20 @@ public abstract class AbstractQuestGridScreen extends Screen {
 
         // CANVA BORDERS
         // left
-        context.fill(startX - tabMarginRight + 2, 0, startX - 1, windowHeight, 0xFF555555);
-        context.fill(startX - 1, 0, startX, windowHeight, 0xFF888888);
+        context.fill(startX - 2, startY - 2, startX - 1, windowHeight + windowBorderSize * 2, 0xFF555555);
+        context.fill(startX - 1, startY - 2, startX, windowHeight + windowBorderSize + 1, 0xFF888888);
         // right
-        context.fill(startX + windowWidth, 0, startX + windowWidth + 1, windowHeight, 0xFF888888);
-        context.fill(startX + windowWidth + 1, 0, startX + windowWidth + 2, windowHeight, 0xFF555555);
+        context.fill(startX + windowWidth, startY - 2, startX + windowWidth + 1, windowHeight + windowBorderSize + 1, 0xFF888888);
+        context.fill(startX + windowWidth + 1, startY - 2, startX + windowWidth + 2, windowHeight + windowBorderSize * 2, 0xFF555555);
         // top
-        context.fill(startX - tabMarginRight + 2, 0, startX + windowWidth + 2, 1, 0xFF555555);
-        context.fill(startX - tabMarginRight + 3, 1, startX + windowWidth, 2, 0xFF888888);
+        context.fill(startX - 2, startY - 2, startX + windowWidth + 2, 1, 0xFF555555);
+        context.fill(startX - 1, startY - 1, startX + windowWidth, 2, 0xFF888888);
         // bottom
-        context.fill(startX - tabMarginRight + 3, windowHeight - 2, startX + windowWidth, windowHeight - 1, 0xFF888888);
-        context.fill(startX - tabMarginRight + 2, windowHeight - 1, startX + windowWidth + 2, windowHeight, 0xFF555555);
+        context.fill(startX - 1, startY + windowHeight, startX + windowWidth + 1, startY + windowHeight + 1, 0xFF888888);
+        context.fill(startX - 2, startY + windowHeight + 1, startX + windowWidth + 2, startY + windowHeight + 2, 0xFF555555);
 
         // Right Tab
-        context.fill(startX + windowWidth + 2, 0, width, height, 0xFF222222);
+        context.fill(startX + windowWidth + 2, startY - 2, width, height, 0xFF222222);
 
         // Title at the top
         if (titleText != null) {
